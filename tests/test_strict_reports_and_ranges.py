@@ -166,6 +166,67 @@ class ZeroTargetPreflightReportTests(unittest.TestCase):
                 )
             )
 
+    def test_engine_version_check_accepts_2021_3_and_2022_3(self) -> None:
+        cases = (
+            (["2021.3.51f1"], ["2021.3.51f1"], True),
+            (["2022.3.76f1"], ["2022.3.76f1"], True),
+            (["2021.3.51f1"], ["2022.3.76f1"], True),
+            (["2021.3.51f1", "2022.3.76f1"], ["2021.3.51f1", "2022.3.76f1"], True),
+            (["2023.1.0f1"], ["2023.1.0f1"], False),
+            ([], [], False),
+        )
+        with tempfile.TemporaryDirectory(prefix="voice-version-test-") as temp_name:
+            temp_root = Path(temp_name)
+            tw_root = temp_root / "tw_ver"
+            report_dir = temp_root / "report_ver"
+            (tw_root / "appdata" / "AssetPackages").mkdir(parents=True, exist_ok=True)
+            for tw_engines, jp_engines, expected_passed in cases:
+                with self.subTest(tw=tw_engines, jp=jp_engines):
+                    args = SimpleNamespace(
+                        jp_root=None,
+                        cache_dir=PACKAGE_DIR,
+                        tw_root=tw_root,
+                        output_copy=None,
+                        dry_run=True,
+                        max_clips=5,
+                        include=[],
+                        blob=[],
+                        priority=None,
+                        force=False,
+                        hardlink_copy=False,
+                        preserve_structure=False,
+                        no_progress=True,
+                        report_dir=report_dir,
+                    )
+                    index_module = types.ModuleType("resource_voice_index")
+                    index_module.get_index = mock.Mock(return_value={})
+                    index_module.verify_files = mock.Mock()
+                    with (
+                        mock.patch.object(transfer, "parse_args", return_value=args),
+                        mock.patch.object(transfer, "load_unitypy", return_value=object()),
+                        mock.patch.object(
+                            transfer,
+                            "targets_from_index",
+                            return_value=([], {"engine_versions": tw_engines}),
+                        ),
+                        mock.patch.object(
+                            transfer,
+                            "load_resource_cache",
+                            return_value=({}, {}, {"engine_versions": jp_engines}),
+                        ),
+                        mock.patch.dict(sys.modules, {"resource_voice_index": index_module}),
+                        contextlib.redirect_stdout(io.StringIO()),
+                        contextlib.redirect_stderr(io.StringIO()),
+                    ):
+                        result = transfer.main()
+                    self.assertEqual(result, 0)
+                    report = json.loads((report_dir / "scan-report.json").read_text(encoding="utf-8"))
+                    self.assertEqual(report["version_check"]["passed"], expected_passed)
+                    self.assertEqual(
+                        report["version_check"]["supported_prefixes"],
+                        ["2021.3.", "2022.3."],
+                    )
+
 
 if __name__ == "__main__":
     unittest.main()
