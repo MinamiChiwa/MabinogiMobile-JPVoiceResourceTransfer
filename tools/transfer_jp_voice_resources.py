@@ -50,8 +50,7 @@ SOURCE_ALIASES = {"bgm_snl_sub_quest_luasong": "bgm_sub_quest_luasong"}
 # Sung tracks without a voice token whose JP and TW vocals differ.
 EXTRA_VOICE_NAMES = frozenset({"bgm_sub_quest_luasong", *SOURCE_ALIASES})
 PACKAGE_DIRS = ("AssetPackages", "ResourcesPackage", "PlatformResourcePackages")
-SUPPORTED_ENGINE_PREFIX = "2021.3."
-SUPPORTED_ENGINE_PREFIXES = (SUPPORTED_ENGINE_PREFIX, "2022.3.")
+SUPPORTED_ENGINE_PREFIXES = ("2021.3.", "2022.3.")
 ALIGNMENT = 16
 # Below this input rate the resampler has already removed too much speech
 # bandwidth for a useful voice replacement.  A target that only fits below
@@ -3093,7 +3092,6 @@ def main() -> int:
             "write_performed": False,
             "version_check": {
                 "engine_versions": engines,
-                "supported_prefix": SUPPORTED_ENGINE_PREFIX,
                 "supported_prefixes": list(SUPPORTED_ENGINE_PREFIXES),
                 "passed": version_ok,
             },

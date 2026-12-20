@@ -228,5 +228,65 @@ class ZeroTargetPreflightReportTests(unittest.TestCase):
                     )
 
 
+    def test_unsupported_engine_version_blocks_write_without_force(self) -> None:
+        for engines in (["2023.1.0f1"], ["2021.3.51f1", "2023.1.0f1"], []):
+            with self.subTest(engines=engines), tempfile.TemporaryDirectory(
+                prefix="voice-version-block-test-"
+            ) as temp_name:
+                temp_root = Path(temp_name)
+                tw_root = temp_root / "tw"
+                (tw_root / "appdata" / "AssetPackages").mkdir(parents=True)
+                output_root = temp_root / "patched"
+                args = SimpleNamespace(
+                    jp_root=None,
+                    cache_dir=PACKAGE_DIR,
+                    tw_root=tw_root,
+                    output_copy=output_root,
+                    dry_run=False,
+                    max_clips=5,
+                    include=[],
+                    blob=[],
+                    priority=None,
+                    force=False,
+                    hardlink_copy=False,
+                    preserve_structure=True,
+                    no_progress=True,
+                    report_dir=None,
+                )
+                index_module = types.ModuleType("resource_voice_index")
+                index_module.get_index = mock.Mock(return_value={})
+                index_module.verify_files = mock.Mock()
+                captured_stderr = io.StringIO()
+                with (
+                    mock.patch.object(transfer, "parse_args", return_value=args),
+                    mock.patch.object(transfer, "assert_not_running"),
+                    mock.patch.object(transfer, "load_unitypy", return_value=object()),
+                    mock.patch.object(
+                        transfer,
+                        "targets_from_index",
+                        return_value=([], {"engine_versions": engines}),
+                    ),
+                    mock.patch.object(
+                        transfer,
+                        "load_resource_cache",
+                        return_value=({}, {}, {"engine_versions": engines}),
+                    ),
+                    mock.patch.object(transfer, "copy_client") as copy_client,
+                    mock.patch.object(transfer, "hardlink_client") as hardlink_client,
+                    mock.patch.dict(sys.modules, {"resource_voice_index": index_module}),
+                    contextlib.redirect_stdout(io.StringIO()),
+                    contextlib.redirect_stderr(captured_stderr),
+                ):
+                    result = transfer.main()
+                self.assertEqual(result, 2)
+                self.assertIn(
+                    "Unsupported or unknown Unity engine versions",
+                    captured_stderr.getvalue(),
+                )
+                copy_client.assert_not_called()
+                hardlink_client.assert_not_called()
+                self.assertFalse(output_root.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
