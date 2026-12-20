@@ -2,11 +2,11 @@
 
 这是一个离线资源包重建工具：从用户选择的日服客户端读取 FSB5 语音，复制台服客户端到新的输出目录，再重建受影响的 UnityFS/.blob 资源包。原始日服和台服目录只读，官方 manifest 不会被修改。
 
-当前维护版本是 **0.1.8**。Windows x64 便携包包含 Python、Tk 和依赖，完整解压后直接运行，无需安装 Python、pip 或联网。公开分发包不包含客户端语音；选择自己的日服目录，或将自己已有的 `resource_cache.bin` 和 `resource_cache.json` 放在程序旁边。
+当前维护版本是 **0.1.9**。Windows x64 便携包包含 Python、Tk 和依赖，完整解压后直接运行，无需安装 Python、pip 或联网。公开分发包不包含客户端语音；选择自己的日服目录，或将自己已有的 `resource_cache.bin` 和 `resource_cache.json` 放在程序旁边。
 
 ## 普通用户使用
 
-1. 完整解压 `MabinogiMobile_JPVoiceResourceTransfer_0.1.8_portable_nojp.zip`，保留 `_internal` 目录。
+1. 完整解压 `MabinogiMobile_JPVoiceResourceTransfer_0.1.9_portable_nojp.zip`，保留 `_internal` 目录。
 2. 双击 `run_transfer.bat` 或 `JPVoiceTransfer.exe`。`install_dependencies.bat` 在便携包中只做离线运行环境检查。
 3. 在窗口中选择日服客户端根目录、台服目录和空的输出目录。输出名称原样保留，已有空的 `MabinogiMobile_TW` 可以直接使用；台服来源应选择另一份纯净副本，例如 `MabinogiMobile_TW-back`。尚不存在的输出路径也支持。
 4. 默认范围是 `Vo_NPC_Aranwen_`（阿蘭雯）语音；选择全部语音可进行全量替换。
@@ -15,6 +15,10 @@
 7. 查看输出目录 `appdata\patch-report.json` 和 `replacement-summary.txt`。报告的提交状态描述文件处理结果；来源音频相同的对象不能被计作有效的语言变化。
 
 首次扫描日服全部 `.blob` 可能较慢，后续会复用工具目录中的扫描缓存。详细过程保存在 `run_transfer.log`。
+
+## 0.1.9 Unity 2022.3 支持
+
+2026-12-17（台服）和 2026-12-20（日服）更新后，两个客户端的 `.blob` 同时包含 Unity 2021.3.51f1 和 2022.3.76f1 的资源包。0.1.8 的写入前检查只接受 `2021.3.`，会以“Unsupported or unknown Unity engine versions”拒绝写入，而便携版界面没有 `--force` 选项。0.1.9 同时接受 `2021.3.` 和 `2022.3.`，其他版本仍会被拦截。更新后的客户端需要重新扫描日服，旧的 `resource_cache.bin/json` 应换成用新日服客户端生成的缓存。详见 `docs/RELEASE_0.1.9.md`。
 
 ## 0.1.8 修正
 
@@ -47,4 +51,4 @@ python -m compileall -q tools tests
 
 便携构建与依赖版本见 `tools/build_portable.py`、`tools/requirements-runtime.lock` 和 `tools/requirements-build.lock`。新环境验证仍应补充独立Windows虚拟机验收；在开发机器清空Python路径的测试只覆盖便携运行边界。
 
-正式路线是完整 UnityFS/.blob 重建，不使用运行时注入，也不修改官方 manifest。`diagnostic/`、`dependencies/`、`external/` 和含日服资源的完整包不会提交到本仓库。
+正式路线是完整 UnityFS/.blob 重建，不使用运行时注入，也不修改官方 manifest。`plugin/` 是独立的 BepInEx 运行时原型，不随便携包发布；其参考程序集已改为 Unity 2022.3，尚未在新客户端中加载验证。`diagnostic/`、`dependencies/`、`external/` 和含日服资源的完整包不会提交到本仓库。
