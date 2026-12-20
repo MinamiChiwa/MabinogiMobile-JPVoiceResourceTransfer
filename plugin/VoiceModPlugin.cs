@@ -15,7 +15,7 @@ public sealed class VoiceModPlugin : BasePlugin
 {
     public const string PluginGuid = "mabimoba.jp-voice-runtime";
     public const string PluginName = "Mabinogi Mobile JP Voice Runtime";
-    public const string PluginVersion = "0.1.0";
+    public const string PluginVersion = "0.1.1";
 
     public override void Load()
     {

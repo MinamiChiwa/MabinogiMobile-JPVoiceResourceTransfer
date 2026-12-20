@@ -9,20 +9,32 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The BepInEx package pins a Cpp2IL development build its feed no longer serves. -->
+    <NoWarn>$(NoWarn);NU1603</NoWarn>
+    <!--
+      The client ships UnityPlayer 2022.3.76. The BepInEx feed publishes
+      UnityEngine.Modules up to 2022.3.62, the nearest 2022.3 LTS reference;
+      it is used only for the compile check when no local path is given.
+    -->
+    <UnityModulesVersion Condition="'$(UnityModulesVersion)' == ''">2022.3.62</UnityModulesVersion>
+    <BepInExVersion Condition="'$(BepInExVersion)' == ''">6.0.0-be.794</BepInExVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="VoiceModPlugin.cs" />
   </ItemGroup>
 
-  <!-- BepInEx 6 IL2CPP is distributed as a game-side pack rather than a NuGet package. -->
   <!--
-    After the first disposable game launch, set BEPINEX_INTEROP to the game's
-    generated BepInEx/interop directory. Those assemblies carry the exact
-    IL2CPP array signatures. The UnityEngine.Modules fallback keeps this
-    project buildable before that generation step.
+    Reference resolution, most exact first:
+      BEPINEX_CORE     the game-side BepInEx/core directory; otherwise the
+                       BepInEx.Unity.IL2CPP package from the BepInEx feed.
+      BEPINEX_INTEROP  the game's generated BepInEx/interop directory. These
+                       assemblies carry the exact IL2CPP signatures of the
+                       running client and must be used for the final DLL.
+      UNITY_MODULES    a local UnityEngine module directory; otherwise the
+                       UnityEngine.Modules package, for a compile check only.
   -->
-  <ItemGroup>
+  <ItemGroup Condition="'$(BEPINEX_CORE)' != ''">
     <Reference Include="BepInEx.Core">
       <HintPath>$(BEPINEX_CORE)\BepInEx.Core.dll</HintPath>
       <Private>false</Private>
@@ -40,6 +52,9 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
+  <ItemGroup Condition="'$(BEPINEX_CORE)' == ''">
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="$(BepInExVersion)" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
   <ItemGroup Condition="'$(BEPINEX_INTEROP)' != ''">
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(BEPINEX_INTEROP)\UnityEngine.CoreModule.dll</HintPath>
@@ -50,7 +65,7 @@
       <Private>false</Private>
     </Reference>
   </ItemGroup>
-  <ItemGroup Condition="'$(BEPINEX_INTEROP)' == ''">
+  <ItemGroup Condition="'$(BEPINEX_INTEROP)' == '' And '$(UNITY_MODULES)' != ''">
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(UNITY_MODULES)\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
@@ -59,5 +74,8 @@
       <HintPath>$(UNITY_MODULES)\UnityEngine.AudioModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+  </ItemGroup>
+  <ItemGroup Condition="'$(BEPINEX_INTEROP)' == '' And '$(UNITY_MODULES)' == ''">
+    <PackageReference Include="UnityEngine.Modules" Version="$(UnityModulesVersion)" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
 </Project>
