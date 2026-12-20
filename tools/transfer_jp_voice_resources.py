@@ -50,7 +50,7 @@ SOURCE_ALIASES = {"bgm_snl_sub_quest_luasong": "bgm_sub_quest_luasong"}
 # Sung tracks without a voice token whose JP and TW vocals differ.
 EXTRA_VOICE_NAMES = frozenset({"bgm_sub_quest_luasong", *SOURCE_ALIASES})
 PACKAGE_DIRS = ("AssetPackages", "ResourcesPackage", "PlatformResourcePackages")
-SUPPORTED_ENGINE_PREFIX = "2021.3."
+SUPPORTED_ENGINE_PREFIXES = ("2021.3.", "2022.3.")
 ALIGNMENT = 16
 # Below this input rate the resampler has already removed too much speech
 # bandwidth for a useful voice replacement.  A target that only fits below
@@ -3065,7 +3065,7 @@ def main() -> int:
             flush=True,
         )
         engines = sorted(set(jp_stats["engine_versions"]) | set(tw_stats["engine_versions"]))
-        version_ok = bool(engines) and all(version.startswith(SUPPORTED_ENGINE_PREFIX) for version in engines)
+        version_ok = bool(engines) and all(version.startswith(SUPPORTED_ENGINE_PREFIXES) for version in engines)
         if not version_ok and output_game_root and not args.dry_run and not args.force:
             raise RuntimeError(f"Unsupported or unknown Unity engine versions {engines}; use --force only after offline review")
         scan_report = {
@@ -3090,7 +3090,11 @@ def main() -> int:
             "fsbank_dir": str(fsbank_dir) if fsbank_dir else None,
             "fsbank_cache": str(fsbank_cache_dir) if fsbank_cache_dir else None,
             "write_performed": False,
-            "version_check": {"engine_versions": engines, "supported_prefix": SUPPORTED_ENGINE_PREFIX, "passed": version_ok},
+            "version_check": {
+                "engine_versions": engines,
+                "supported_prefixes": list(SUPPORTED_ENGINE_PREFIXES),
+                "passed": version_ok,
+            },
         }
         if args.dry_run or not args.output_copy:
             report_dir = (args.report_dir or Path.cwd()).resolve()
